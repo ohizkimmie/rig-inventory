@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rig Inventory">
+<title>Rig Inventory</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300;1,500&family=Instrument+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --cream:      #F2EAD8;
+    --rust:       #B85533;
+    --olive:      #5C6B47;
+    --sand:       #C4963A;
+    --ink:        #28200F;
+    --forest:     #3A4A2E;
+    --cream-dark: #E8DCC8;
+    --cream-mid:  #EDE4D2;
+    --rust-dark:  #8F3E22;
+    --muted:      #8A7D6A;
+    --card-bg:    #FAF6EE;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    padding-bottom: 90px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--forest);
+    padding: 14px 18px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 20px;
+    color: var(--cream);
+    letter-spacing: 0.02em;
+  }
+  .header-title span { color: var(--sand); font-style: italic; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-count {
+    font-size: 12px;
+    color: var(--cream);
+    opacity: 0.6;
+  }
+  .btn-signout {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--cream);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-family: 'Instrument Sans', sans-serif;
+    cursor: pointer;
+    display: none;
+    transition: background 0.15s;
+  }
+  .btn-signout:hover { background: rgba(255,255,255,0.18); }
+  .btn-signout.visible { display: block; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: var(--forest);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 2px;
+    padding: 0 18px 10px;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(242,234,216,0.55);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    border: none;
+    background: transparent;
+  }
+  .tab.active { background: var(--rust); color: var(--cream); }
+  .tab:not(.active):hover { color: var(--cream); }
+
+  /* ── SEARCH ── */
+  .search-bar {
+    padding: 12px 18px 8px;
+    background: var(--cream-mid);
+    border-bottom: 1px solid var(--cream-dark);
+  }
+  .search-input {
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1.5px solid var(--cream-dark);
+    background: var(--card-bg);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--rust); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* ── ITEM LIST ── */
+  .item-list {
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-state .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-state p { font-family: 'Fraunces', serif; font-style: italic; font-size: 16px; }
+  .empty-state small { font-size: 13px; margin-top: 6px; display: block; }
+
+  /* ── ITEM CARD ── */
+  .item-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    border: 1.5px solid var(--cream-dark);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .item-card:hover { border-color: var(--sand); }
+  .item-card-header {
+    display: flex;
+    align-items: flex-start;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .item-photo {
+    width: 52px; height: 52px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--cream-dark);
+    background: var(--cream-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 20px;
+    overflow: hidden;
+  }
+  .item-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 16px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .badge-cat               { background: var(--forest); color: var(--cream); opacity: 0.85; }
+  .badge-cond-new          { background: #D4EAF0; color: #1E5C72; }
+  .badge-cond-full         { background: #DFF0D4; color: #3A5E27; }
+  .badge-cond-half         { background: #FFF3CC; color: #7A5C00; }
+  .badge-cond-poor,
+  .badge-cond-empty        { background: #FFE0D4; color: #8F3E22; }
+  .badge-cond-fair         { background: #FFF3CC; color: #7A5C00; }
+  .item-location { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .btn-icon {
+    background: none; border: none; cursor: pointer;
+    padding: 6px; border-radius: 6px;
+    color: var(--muted); font-size: 16px;
+    transition: all 0.15s;
+  }
+  .btn-icon:hover { background: var(--cream-dark); color: var(--rust); }
+  .item-notes {
+    font-size: 13px; color: var(--muted); font-style: italic;
+    border-top: 1px solid var(--cream-dark);
+    padding: 8px 14px 12px;
+    display: none;
+  }
+  .item-notes.visible { display: block; }
+
+  /* ── FAB ── */
+  .fab {
+    position: fixed; bottom: 24px; right: 20px;
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    background: var(--rust); color: #fff;
+    border: none; font-size: 28px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(184,85,51,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .fab:hover { background: var(--rust-dark); transform: scale(1.05); }
+  .fab:active { transform: scale(0.96); }
+
+  /* ── SYNC BUTTON ── */
+  .sync-bar { position: fixed; bottom: 24px; left: 20px; z-index: 200; }
+  .btn-sync {
+    background: var(--forest); color: var(--cream);
+    border: none; border-radius: 28px;
+    padding: 12px 20px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(58,74,46,0.35);
+    display: flex; align-items: center; gap: 7px;
+    transition: background 0.15s;
+  }
+  .btn-sync:hover { background: var(--olive); }
+  .btn-sync:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── GOOGLE SIGN-IN SCREEN ── */
+  .google-screen {
+    position: fixed; inset: 0;
+    background: var(--cream);
+    z-index: 250;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 28px;
+    text-align: center;
+  }
+  .google-screen.open { display: flex; }
+  .google-screen-icon { font-size: 48px; margin-bottom: 16px; }
+  .google-screen-title {
+    font-family: 'Fraunces', serif;
+    font-size: 26px; font-weight: 500;
+    color: var(--ink); margin-bottom: 8px;
+  }
+  .google-screen-title span { color: var(--rust); font-style: italic; }
+  .google-screen-sub {
+    font-size: 14px; color: var(--muted);
+    line-height: 1.6; margin-bottom: 32px;
+    max-width: 300px;
+  }
+  .btn-google {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff;
+    border: 1.5px solid var(--cream-dark);
+    border-radius: 10px;
+    padding: 14px 24px;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(40,32,15,0.1);
+    transition: box-shadow 0.15s, transform 0.15s;
+    margin-bottom: 14px;
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
+  }
+  .btn-google:hover { box-shadow: 0 4px 14px rgba(40,32,15,0.15); transform: translateY(-1px); }
+  .btn-google svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .google-screen-skip {
+    font-size: 13px; color: var(--muted);
+    cursor: pointer; text-decoration: underline;
+    margin-top: 6px;
+  }
+  .google-screen-note {
+    font-size: 12px; color: var(--muted);
+    margin-top: 24px; line-height: 1.5;
+    max-width: 280px;
+  }
+
+  /* ── MODAL OVERLAY ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(40,32,15,0.55);
+    z-index: 300;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  /* ── DRAWER ── */
+  .drawer {
+    background: var(--card-bg);
+    border-radius: 18px 18px 0 0;
+    width: 100%; max-width: 520px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 0 0 32px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .drawer-handle {
+    width: 38px; height: 4px;
+    background: var(--cream-dark);
+    border-radius: 2px;
+    margin: 12px auto 0;
+  }
+  .drawer-title {
+    font-family: 'Fraunces', serif;
+    font-size: 20px; font-weight: 500;
+    color: var(--ink);
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--cream-dark);
+  }
+
+  /* ── FORM ── */
+  .form-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label {
+    font-size: 12px; font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--cream-dark);
+    background: var(--cream);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px; color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--rust); }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A7D6A' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--cream-mid);
+    border-radius: 8px; padding: 10px 14px;
+    border: 1.5px solid var(--cream-dark);
+  }
+  .toggle-label { font-size: 14px; color: var(--ink); font-weight: 500; }
+  .toggle-sub   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .toggle { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track {
+    position: absolute; inset: 0;
+    background: var(--cream-dark);
+    border-radius: 12px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--rust); }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 3px;
+    width: 18px; height: 18px;
+    border-radius: 50%; background: #fff;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle input:checked + .toggle-track::after { transform: translateX(18px); }
+
+  /* ── PHOTO UPLOAD ── */
+  .photo-upload-area {
+    border: 2px dashed var(--cream-dark);
+    border-radius: 10px; padding: 20px;
+    text-align: center; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: var(--cream-mid);
+    position: relative;
+  }
+  .photo-upload-area:hover { border-color: var(--rust); background: #FDF8F2; }
+  .photo-upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .photo-upload-icon { font-size: 28px; }
+  .photo-upload-text { font-size: 13px; color: var(--muted); margin-top: 5px; }
+  .photo-preview { width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; }
+  .photo-preview.visible { display: block; }
+
+  /* ── FORM ACTIONS ── */
+  .form-actions { display: flex; gap: 10px; padding: 0 20px; margin-top: 4px; }
+  .btn-cancel {
+    flex: 1; padding: 13px; border-radius: 10px;
+    border: 1.5px solid var(--cream-dark);
+    background: transparent;
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px; font-weight: 600; color: var(--muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: var(--cream-dark); color: var(--ink); }
+  .btn-save {
+    flex: 2; padding: 13px; border-radius: 10px; border: none;
+    background: var(--rust);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px; font-weight: 600; color: #fff;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn-save:hover { background: var(--rust-dark); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; top: 80px; left: 50%;
+    transform: translateX(-50%) translateY(-12px);
+    background: var(--ink); color: var(--cream);
+    padding: 10px 20px; border-radius: 30px;
+    font-size: 13px; font-weight: 500;
+    z-index: 500; opacity: 0; pointer-events: none;
+    transition: all 0.25s; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── CLIENT ID CONFIG ── */
+  .config-overlay {
+    position: fixed; inset: 0;
+    background: rgba(40,32,15,0.65);
+    z-index: 400;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .config-overlay.open { display: flex; }
+  .config-card {
+    background: var(--card-bg); border-radius: 16px;
+    padding: 24px; width: 100%; max-width: 400px;
+    box-shadow: 0 12px 40px rgba(40,32,15,0.25);
+  }
+  .config-title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+  .config-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .config-actions { display: flex; gap: 10px; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<!-- ── GOOGLE SIGN-IN SCREEN ── -->
+<div class="google-screen" id="googleScreen">
+  <div class="google-screen-icon">🛻</div>
+  <div class="google-screen-title">Rig <span>Inventory</span></div>
+  <div class="google-screen-sub">Sign in with Google to sync your inventory to your own Google Sheet — automatically created in your Drive.</div>
+
+  <button class="btn-google" id="btnGoogleSignIn">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+    Sign in with Google
+  </button>
+
+  <div class="google-screen-skip" id="skipSignIn">Use offline only</div>
+  <div class="google-screen-note">Your inventory syncs to a Sheet in <strong>your own</strong> Google Drive. No one else can see your data.</div>
+</div>
+
+<header>
+  <div class="header-title">Rig <span>Inventory</span></div>
+  <div class="header-right">
+    <div class="header-count" id="headerCount">0 items</div>
+    <button class="btn-signout" id="btnSignOut">Sign out</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabBar">
+  <button class="tab active" data-cat="All">All</button>
+  <button class="tab" data-cat="Vehicle & Cargo">🚗 Vehicle</button>
+  <button class="tab" data-cat="Sleep System">🛏️ Sleep</button>
+  <button class="tab" data-cat="Kitchen & Food">🍳 Kitchen</button>
+  <button class="tab" data-cat="Lolo">🐾 Lolo</button>
+  <button class="tab" data-cat="Tools & Mechanical">🔧 Tools</button>
+  <button class="tab" data-cat="Clothing & Personal">🧺 Personal</button>
+  <button class="tab" data-cat="Tech & Work">💻 Tech</button>
+  <button class="tab" data-cat="Camp & Outdoor">🏕️ Camp</button>
+</div>
+
+<div class="search-bar">
+  <input class="search-input" type="text" placeholder="Search your rig…" id="searchInput">
+</div>
+
+<div class="item-list" id="itemList"></div>
+
+<button class="fab" id="fabBtn" title="Add item">+</button>
+
+<div class="sync-bar">
+  <button class="btn-sync" id="syncBtn">☁ Sync to Sheets</button>
+</div>
+
+<!-- ── ADD / EDIT DRAWER ── -->
+<div class="overlay" id="drawerOverlay">
+  <div class="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title" id="drawerTitle">Add Item</div>
+    <div class="form-body">
+      <div class="form-group">
+        <label>Item Name *</label>
+        <input type="text" id="fName" placeholder="e.g. Jetboil Flash">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="fCategory">
+            <option value="">Select…</option>
+            <option>Vehicle & Cargo</option>
+            <option>Sleep System</option>
+            <option>Kitchen & Food</option>
+            <option>Lolo</option>
+            <option>Tools & Mechanical</option>
+            <option>Clothing & Personal</option>
+            <option>Tech & Work</option>
+            <option>Camp & Outdoor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="number" id="fQty" value="1" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Location Zone</label>
+          <input type="text" id="fZone" placeholder="e.g. Cargo area">
+        </div>
+        <div class="form-group">
+          <label>Location Detail</label>
+          <input type="text" id="fDetail" placeholder="e.g. Green bin">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Consumable item</div>
+          <div class="toggle-sub">Switches condition to fill level</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="fConsumable">
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label id="conditionLabel">Condition</label>
+        <select id="fCondition">
+          <option value="">Select…</option>
+          <option>New</option>
+          <option>Good</option>
+          <option>Fair</option>
+          <option>Poor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="fNotes" placeholder="Any details worth noting…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Photo</label>
+        <div class="photo-upload-area">
+          <input type="file" id="fPhoto" accept="image/*" capture="environment">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Tap to take a photo or upload</div>
+          <img class="photo-preview" id="photoPreview" alt="Preview">
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" id="cancelBtn">Cancel</button>
+      <button class="btn-save" id="saveBtn">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CLIENT ID CONFIG (dev setup) ── -->
+<div class="config-overlay" id="configOverlay">
+  <div class="config-card">
+    <div class="config-title">⚙️ Developer Setup</div>
+    <div class="config-sub">Paste your Google OAuth Client ID. This is set once by the app developer — buyers never see this screen.</div>
+    <div class="form-group">
+      <label>Google OAuth Client ID</label>
+      <input type="text" id="cfClientId" placeholder="xxxx.apps.googleusercontent.com">
+    </div>
+    <div class="config-actions">
+      <button class="btn-cancel" id="configCancelBtn">Cancel</button>
+      <button class="btn-save" id="configSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// REPLACE THIS with your actual Google OAuth Client ID
+// after completing Google Cloud Console setup
+const GOOGLE_CLIENT_ID = localStorage.getItem('rigClientId') || 'YOUR_CLIENT_ID_HERE';
+const SHEET_NAME = 'Rig Inventory';
+const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+// ─────────────────────────────────────────────────────────
+
+let items        = JSON.parse(localStorage.getItem('rigItems') || '[]');
+let editId       = null;
+let activeTab    = 'All';
+let searchQuery  = '';
+let photoDataUrl = null;
+let accessToken  = null;
+let userEmail    = null;
+let sheetId      = localStorage.getItem('rigSheetId') || null;
+
+const CONDITION_GEAR        = ['New','Good','Fair','Poor'];
+const CONDITION_CONSUMABLE  = ['Full','Half Full','Almost Empty','Empty'];
+
+// ── UTILS ────────────────────────────────────────────────
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function saveItems() { localStorage.setItem('rigItems', JSON.stringify(items)); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function condBadgeClass(val) {
+  if (!val) return '';
+  const v = val.toLowerCase();
+  if (v === 'new')                        return 'badge-cond-new';
+  if (v === 'good' || v === 'full')       return 'badge-cond-full';
+  if (v === 'fair' || v === 'half full')  return 'badge-cond-half';
+  return 'badge-cond-poor';
+}
+
+// ── AUTH SCREEN ──────────────────────────────────────────
+const googleScreen = document.getElementById('googleScreen');
+const btnSignOut   = document.getElementById('btnSignOut');
+
+function showAuthScreen() { googleScreen.classList.add('open'); }
+function hideAuthScreen() { googleScreen.classList.remove('open'); }
+
+// Show auth screen on load if not previously skipped
+if (!localStorage.getItem('rigSkippedAuth') && GOOGLE_CLIENT_ID !== 'YOUR_CLIENT_ID_HERE') {
+  showAuthScreen();
+}
+
+document.getElementById('skipSignIn').addEventListener('click', () => {
+  localStorage.setItem('rigSkippedAuth', '1');
+  hideAuthScreen();
+  showToast('Running offline — sync unavailable');
+  updateSyncBtn();
+});
+
+document.getElementById('btnGoogleSignIn').addEventListener('click', () => {
+  if (GOOGLE_CLIENT_ID === 'YOUR_CLIENT_ID_HERE') {
+    document.getElementById('configOverlay').classList.add('open');
+    hideAuthScreen();
+    return;
+  }
+  loadGISAndAuth();
+});
+
+function loadGISAndAuth() {
+  if (window.google?.accounts?.oauth2) { doAuth(); return; }
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = doAuth;
+  document.head.appendChild(s);
+}
+
+function doAuth() {
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: SCOPES,
+    callback: async (resp) => {
+      if (resp.error) { showToast('Sign-in failed: ' + resp.error); return; }
+      accessToken = resp.access_token;
+      // Get user info
+      try {
+        const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const u = await r.json();
+        userEmail = u.email;
+      } catch(e) {}
+      hideAuthScreen();
+      localStorage.removeItem('rigSkippedAuth');
+      updateSyncBtn();
+      btnSignOut.classList.add('visible');
+      showToast(userEmail ? `Signed in as ${userEmail}` : 'Signed in ✓');
+    }
+  });
+  client.requestAccessToken();
+}
+
+btnSignOut.addEventListener('click', () => {
+  accessToken = null;
+  userEmail   = null;
+  btnSignOut.classList.remove('visible');
+  localStorage.setItem('rigSkippedAuth', '1');
+  updateSyncBtn();
+  showToast('Signed out');
+});
+
+function updateSyncBtn() {
+  const btn = document.getElementById('syncBtn');
+  if (accessToken) {
+    btn.innerHTML = '☁ Sync to Sheets';
+    btn.disabled = false;
+  } else {
+    btn.innerHTML = '☁ Sync to Sheets';
+    btn.disabled = false;
+  }
+}
+
+// ── RENDER ───────────────────────────────────────────────
+function getFiltered() {
+  return items.filter(it => {
+    const matchCat = activeTab === 'All' || it.category === activeTab;
+    const q = searchQuery.toLowerCase();
+    const matchQ = !q
+      || it.name.toLowerCase().includes(q)
+      || (it.category||'').toLowerCase().includes(q)
+      || (it.zone||'').toLowerCase().includes(q)
+      || (it.detail||'').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+}
+
+function render() {
+  const list     = document.getElementById('itemList');
+  const filtered = getFiltered();
+  document.getElementById('headerCount').textContent =
+    items.length === 1 ? '1 item' : `${items.length} items`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🗃️</div>
+        <p>${activeTab === 'All' && !searchQuery ? 'Your rig is empty.' : 'No items found.'}</p>
+        <small>${activeTab === 'All' && !searchQuery ? 'Tap + to add your first item.' : 'Try a different search or category.'}</small>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(it => {
+    const loc = [it.zone, it.detail].filter(Boolean).join(' · ');
+    return `
+    <div class="item-card">
+      <div class="item-card-header" onclick="toggleNotes('${it.id}')">
+        <div class="item-photo">
+          ${it.photo ? `<img src="${it.photo}" alt="${it.name}">` : '📦'}
+        </div>
+        <div class="item-info">
+          <div class="item-name">${it.name}</div>
+          <div class="item-meta">
+            ${it.category ? `<span class="badge badge-cat">${it.category.split(' ')[0]}</span>` : ''}
+            ${it.condition ? `<span class="badge ${condBadgeClass(it.condition)}">${it.condition}</span>` : ''}
+            ${it.qty > 1 ? `<span class="badge" style="background:var(--cream-dark);color:var(--ink)">×${it.qty}</span>` : ''}
+          </div>
+          ${loc ? `<div class="item-location">📍 ${loc}</div>` : ''}
+        </div>
+        <div class="item-actions" onclick="event.stopPropagation()">
+          <button class="btn-icon" onclick="openEdit('${it.id}')">✏️</button>
+          <button class="btn-icon" onclick="deleteItem('${it.id}')">🗑️</button>
+        </div>
+      </div>
+      ${it.notes ? `<div class="item-notes" id="notes-${it.id}">${it.notes}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggleNotes(id) {
+  const el = document.getElementById(`notes-${id}`);
+  if (el) el.classList.toggle('visible');
+}
+
+// ── TABS & SEARCH ────────────────────────────────────────
+document.getElementById('tabBar').addEventListener('click', e => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  activeTab = btn.dataset.cat;
+  render();
+});
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  render();
+});
+
+// ── DRAWER ───────────────────────────────────────────────
+function openAdd() {
+  editId = null; photoDataUrl = null;
+  document.getElementById('drawerTitle').textContent = 'Add Item';
+  ['fName','fZone','fDetail','fNotes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fCategory').value  = '';
+  document.getElementById('fQty').value       = 1;
+  document.getElementById('fConsumable').checked = false;
+  document.getElementById('fCondition').value = '';
+  document.getElementById('photoPreview').classList.remove('visible');
+  document.getElementById('photoPreview').src = '';
+  updateConditionOptions();
+  document.getElementById('drawerOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fName').focus(), 200);
+}
+
+function openEdit(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  editId = id; photoDataUrl = it.photo || null;
+  document.getElementById('drawerTitle').textContent = 'Edit Item';
+  document.getElementById('fName').value     = it.name;
+  document.getElementById('fCategory').value = it.category || '';
+  document.getElementById('fQty').value      = it.qty || 1;
+  document.getElementById('fZone').value     = it.zone || '';
+  document.getElementById('fDetail').value   = it.detail || '';
+  document.getElementById('fConsumable').checked = !!it.consumable;
+  updateConditionOptions();
+  document.getElementById('fCondition').value = it.condition || '';
+  document.getElementById('fNotes').value     = it.notes || '';
+  const prev = document.getElementById('photoPreview');
+  if (it.photo) { prev.src = it.photo; prev.classList.add('visible'); }
+  else { prev.classList.remove('visible'); }
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+
+function closeDrawer() { document.getElementById('drawerOverlay').classList.remove('open'); }
+
+document.getElementById('fabBtn').addEventListener('click', openAdd);
+document.getElementById('cancelBtn').addEventListener('click', closeDrawer);
+document.getElementById('drawerOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('drawerOverlay')) closeDrawer();
+});
+
+document.getElementById('fConsumable').addEventListener('change', updateConditionOptions);
+
+function updateConditionOptions() {
+  const isC  = document.getElementById('fConsumable').checked;
+  const sel  = document.getElementById('fCondition');
+  const cur  = sel.value;
+  const opts = isC ? CONDITION_CONSUMABLE : CONDITION_GEAR;
+  document.getElementById('conditionLabel').textContent = isC ? 'Fill Level' : 'Condition';
+  sel.innerHTML = '<option value="">Select…</option>' +
+    opts.map(o => `<option${o===cur?' selected':''}>${o}</option>`).join('');
+}
+
+document.getElementById('fPhoto').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    photoDataUrl = ev.target.result;
+    const prev = document.getElementById('photoPreview');
+    prev.src = photoDataUrl;
+    prev.classList.add('visible');
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { showToast('Item name is required'); return; }
+  const item = {
+    id: editId || uid(),
+    name,
+    category:   document.getElementById('fCategory').value,
+    qty:        parseInt(document.getElementById('fQty').value) || 1,
+    zone:       document.getElementById('fZone').value.trim(),
+    detail:     document.getElementById('fDetail').value.trim(),
+    consumable: document.getElementById('fConsumable').checked,
+    condition:  document.getElementById('fCondition').value,
+    notes:      document.getElementById('fNotes').value.trim(),
+    photo:      photoDataUrl,
+    updatedAt:  new Date().toISOString(),
+  };
+  if (editId) {
+    items[items.findIndex(i => i.id === editId)] = item;
+    showToast('Item updated ✓');
+  } else {
+    items.unshift(item);
+    showToast('Item added ✓');
+  }
+  saveItems();
+  closeDrawer();
+  render();
+});
+
+function deleteItem(id) {
+  if (!confirm('Remove this item?')) return;
+  items = items.filter(i => i.id !== id);
+  saveItems();
+  render();
+  showToast('Item removed');
+}
+
+// ── GOOGLE SHEETS SYNC ───────────────────────────────────
+document.getElementById('syncBtn').addEventListener('click', async () => {
+  if (!accessToken) {
+    // Not signed in — show auth screen
+    localStorage.removeItem('rigSkippedAuth');
+    showAuthScreen();
+    return;
+  }
+  await doSync();
+});
+
+async function getOrCreateSheet() {
+  if (sheetId) return sheetId;
+
+  // Search for existing sheet named "Rig Inventory"
+  const searchRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=name%3D'${encodeURIComponent(SHEET_NAME)}'%20and%20mimeType%3D'application%2Fvnd.google-apps.spreadsheet'%20and%20trashed%3Dfalse&fields=files(id,name)`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  const searchData = await searchRes.json();
+  if (searchData.files && searchData.files.length > 0) {
+    sheetId = searchData.files[0].id;
+    localStorage.setItem('rigSheetId', sheetId);
+    return sheetId;
+  }
+
+  // Create new sheet
+  const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      properties: { title: SHEET_NAME },
+      sheets: [{ properties: { title: 'Inventory' } }]
+    })
+  });
+  const created = await createRes.json();
+  sheetId = created.spreadsheetId;
+  localStorage.setItem('rigSheetId', sheetId);
+  return sheetId;
+}
+
+async function doSync() {
+  const btn = document.getElementById('syncBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ Syncing…';
+
+  try {
+    const sid = await getOrCreateSheet();
+
+    const headers = ['ID','Name','Category','Qty','Location Zone','Location Detail','Consumable','Condition','Notes','Last Updated'];
+    const rows = items.map(it => [
+      it.id, it.name, it.category||'', it.qty,
+      it.zone||'', it.detail||'',
+      it.consumable ? 'Yes' : 'No',
+      it.condition||'', it.notes||'', it.updatedAt||''
+    ]);
+
+    // Clear existing data
+    await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Inventory!A1:Z9999:clear`,
+      { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+
+    // Write fresh data
+    const writeRes = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/Inventory!A1?valueInputOption=RAW`,
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ values: [headers, ...rows] })
+      }
+    );
+
+    if (writeRes.ok) {
+      showToast(`✓ ${items.length} items synced to Google Sheets`);
+    } else {
+      const err = await writeRes.json();
+      // Token may have expired — re-auth
+      if (err.error?.code === 401) {
+        accessToken = null;
+        showToast('Session expired — please sign in again');
+        showAuthScreen();
+      } else {
+        showToast('Sync error: ' + (err.error?.message || 'Unknown'));
+      }
+    }
+  } catch(e) {
+    showToast('Sync failed — check your connection');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '☁ Sync to Sheets';
+}
+
+// ── DEV: CLIENT ID CONFIG ────────────────────────────────
+document.getElementById('configCancelBtn').addEventListener('click', () => {
+  document.getElementById('configOverlay').classList.remove('open');
+});
+document.getElementById('configSaveBtn').addEventListener('click', () => {
+  const val = document.getElementById('cfClientId').value.trim();
+  if (!val) { showToast('Client ID required'); return; }
+  localStorage.setItem('rigClientId', val);
+  document.getElementById('configOverlay').classList.remove('open');
+  showToast('Client ID saved — reload the app');
+});
+
+// Long-press header title to open dev config (hidden for end users)
+let pressTimer;
+document.querySelector('.header-title').addEventListener('touchstart', () => {
+  pressTimer = setTimeout(() => {
+    document.getElementById('cfClientId').value = localStorage.getItem('rigClientId') || '';
+    document.getElementById('configOverlay').classList.add('open');
+  }, 1500);
+});
+document.querySelector('.header-title').addEventListener('touchend', () => clearTimeout(pressTimer));
+
+// ── INIT ─────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
